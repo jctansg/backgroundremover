@@ -1,0 +1,18 @@
+{
+  "name": "Background Remover",
+  "short_name": "BG Remover",
+  "description": "Remove image backgrounds for free, right in your browser. Get a clean transparent PNG using an on-device AI model — no uploads, accounts, or watermarks.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f5f7fc",
+  "theme_color": "#10b981",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
