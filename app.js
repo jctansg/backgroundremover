@@ -24,6 +24,11 @@
     const langCode = langBtn.querySelector('.lang-code');
     const curFile = location.pathname.split('/').pop() || 'index.html';
 
+    /**
+     * Mark the menu item matching the current page as selected and sync the button label.
+     * @returns {void}
+     * Side effect: writes textContent into the button's name/code spans.
+     */
     const markLang = () => {
       langItems.forEach(li => {
         const on = li.dataset.value === curFile;
@@ -31,6 +36,10 @@
         if (on) { langFull.textContent = li.dataset.full; langCode.textContent = li.dataset.code; }
       });
     };
+    /**
+     * Hide the language menu and reset the button's expanded state.
+     * @returns {void} Side effect: toggles hidden/aria-expanded on the menu elements.
+     */
     const closeLang = () => {
       langMenu.hidden = true;
       langBtn.setAttribute('aria-expanded', 'false');
@@ -70,6 +79,10 @@
   const contactStatus = document.getElementById('contactStatus');
   const cfSend = document.getElementById('cfSend');
 
+  /**
+   * Hide the contact dialog.
+   * @returns {void} Side effect: sets the sheet's hidden attribute (no-op if absent).
+   */
   function closeContact(){ if (contactSheet) contactSheet.hidden = true; }
   contactBtns.forEach(btn => btn.addEventListener('click', () => {
     if (!contactSheet) return;
@@ -84,6 +97,12 @@
   if (contactForm) contactForm.addEventListener('submit', async ev => {
     ev.preventDefault();
     if (cfSend.disabled) return;
+    /**
+     * Show a status message inside the contact form.
+     * @param {string} msg - message text
+     * @param {boolean} ok - true for success styling, false for error styling
+     * @returns {void} Side effect: unhides and rewrites #contactStatus.
+     */
     const status = (msg, ok) => {
       contactStatus.hidden = false;
       contactStatus.textContent = msg;
@@ -163,7 +182,12 @@
   // { name, origUrl, blob, outUrl }
   let batchItems = [];
 
-  // Show a small notification message that disappears after ~3 seconds.
+  /**
+   * Show a small notification toast that auto-hides after ~3.2 s.
+   * Repeated calls restart the hide timer so rapid messages don't flicker.
+   * @param {string} msg - localized message text
+   * @returns {void} Side effect: sets #toast text and toggles its .show class.
+   */
   function showToast(msg) {
     toast.textContent = msg;
     toast.classList.add('show');
@@ -171,16 +195,24 @@
     toast._t = setTimeout(() => toast.classList.remove('show'), 3200);
   }
 
-  // Update the progress bar: pct is 0–100, label is optional text like "Downloading…".
+  /**
+   * Update the progress bar width, percentage label, and optional stage text.
+   * @param {number} pct - completion 0–100
+   * @param {string} [label] - optional stage label (e.g. "Downloading…")
+   * @returns {void} Side effect: writes styles/textContent on progress elements.
+   */
   function setProgress(pct, label) {
     progressFill.style.width = pct + '%';
     progressPct.textContent = Math.round(pct) + '%';
     if (label) progressText.textContent = label;
   }
 
-  // Pick the model based on the user's connection, when the browser exposes
-  // it (Chromium/Android). We always prefer the bigger, cleaner model — only
-  // genuinely slow connections fall back to the tiny quantized one.
+  /**
+   * Pick the segmentation model based on the browser-reported connection.
+   * @returns {string} model id — 'isnet_quint8' for very slow connections, else 'isnet_fp16'
+   * Business rule: quality wins unless the network is measurably slow; an
+   * unmeasurable connection (no Network Information API) defaults to quality.
+   */
   function pickModel() {
     const c = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
     if (!c) return 'isnet_fp16'; // can't measure → prefer quality
@@ -189,13 +221,20 @@
     return (slowType || slowSpeed) ? 'isnet_quint8' : 'isnet_fp16';
   }
 
-  // Escape user-controlled text before putting it into HTML, so a filename
-  // containing < or " can't break the page (or inject markup).
+  /**
+   * Escape user-controlled text before interpolating it into HTML.
+   * @param {string} s - raw text (typically a filename)
+   * @returns {string} HTML-safe string — prevents filenames from injecting markup.
+   */
   function escapeHtml(s) { return s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 
   /* ---------- Batch pipeline ---------- */
-  // Entry point for picking files: one file uses the classic before/after
-  // compare view; two or more go through the batch pipeline.
+  /**
+   * Entry point for picked/dropped files: filters to images, skips oversized
+   * ones with a warning, then routes to single or batch processing.
+   * @param {FileList|File[]} fileList - files from input.change or drop event
+   * @returns {void} Side effect: may call processFile() or processBatch().
+   */
   function addFiles(fileList) {
     const files = [...fileList].filter(f => f.type.startsWith('image/'));
     if (!files.length) {
@@ -215,9 +254,14 @@
     else processBatch(ok);
   }
 
-  // Process several images one at a time (the model is memory-heavy, so we
-  // don't run them in parallel). Overall progress = finished files + the
-  // current file's own 0–100% progress.
+  /**
+   * Process several images sequentially (the model is memory-heavy, so no
+   * parallel runs). Overall progress = finished files + current file's own %.
+   * @param {File[]} files - image files to process
+   * @returns {Promise<void>} resolves when all files are done; failures are
+   * toasted and skipped rather than thrown, so one bad image never kills the batch.
+   * Side effect: fills #resultsGrid with batch cards.
+   */
   async function processBatch(files) {
     result.classList.remove('visible');
     results.classList.remove('visible');
@@ -265,7 +309,13 @@
     }, 400);
   }
 
-  // Build one result card: original | result thumbnails, filename, download.
+  /**
+   * Build one batch result card: original|result thumbnails, filename,
+   * download and remove buttons.
+   * @param {object} item - batch record { name, origUrl, blob, outUrl }
+   * @returns {HTMLElement} the assembled .batch-card element
+   * Side effect: attaches click handlers that download, delete, or open the item.
+   */
   function buildBatchCard(item) {
     const card = document.createElement('div');
     card.className = 'batch-card';
@@ -308,7 +358,11 @@
     return card;
   }
 
-  // Free every in-memory URL and empty the batch grid.
+  /**
+   * Free every in-memory object URL and empty the batch grid.
+   * @returns {void} Side effect: revokes all batch URLs, resets batchItems,
+   * clears #resultsGrid. Call before starting a new run to avoid leaks.
+   */
   function clearBatch() {
     batchItems.forEach(it => { URL.revokeObjectURL(it.origUrl); URL.revokeObjectURL(it.outUrl); });
     batchItems = [];
@@ -316,7 +370,13 @@
   }
 
   /* ---------- Single-image processing ---------- */
-  // Main entry point: validate the file, preview it, then run the AI model.
+  /**
+   * Main entry point for single-image processing: validate the file, preview
+   * it immediately, then run the on-device AI model via removeBackground().
+   * @param {File} file - image file to process
+   * @returns {void} Side effect: drives progress bar, result view, toasts.
+   * Errors are caught and reported via toast; never throws to the caller.
+   */
   function processFile(file) {
     if (!file || !file.type.startsWith('image/')) {
       showToast(t('toast.noImage'));
@@ -451,6 +511,12 @@
   // --- Lightbox: enlarged view of one batch result ---
   let lightboxItem = null;
 
+  /**
+   * Open the lightbox showing one batch item's before/after images.
+   * @param {object} item - batch record { name, origUrl, outUrl }
+   * @returns {void} Side effect: fills lightbox elements, adds .open class,
+   * locks body scroll.
+   */
   function openLightbox(item) {
     lightboxItem = item;
     lightboxName.textContent = item.name; // textContent can't inject markup
@@ -460,6 +526,10 @@
     document.body.style.overflow = 'hidden'; // stop background scrolling
   }
 
+  /**
+   * Close the lightbox and release the reference to its item.
+   * @returns {void} Side effect: removes .open class, restores body scroll.
+   */
   function closeLightbox() {
     lightbox.classList.remove('open');
     lightboxItem = null;
@@ -485,7 +555,10 @@
   // --- Light/dark theme toggle ---
   const themeToggle = document.getElementById('themeToggle');
 
-  // Keep the button's label/tooltip in sync with the current theme.
+  /**
+   * Keep the theme toggle's label/tooltip in sync with the active theme.
+   * @returns {void} Side effect: writes aria-label and title attributes.
+   */
   function syncThemeLabel() {
     const dark = document.documentElement.dataset.theme === 'dark';
     themeToggle.setAttribute('aria-label', dark ? t('theme.toLight') : t('theme.toDark'));
