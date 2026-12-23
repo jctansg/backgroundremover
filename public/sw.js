@@ -1,7 +1,7 @@
 /*
  * Service worker — Background Remover PWA
  * Cache-first for CDN assets, network-first for same-origin files.
- * Cache name: backgroundremover-v1.
+ * Cache name: backgroundremover-v2.
  * CDN hosts allowed: cdn.jsdelivr.net, cdnjs.cloudflare.com,
  * fonts.googleapis.com, fonts.gstatic.com, staticimgly.com.
  */
@@ -11,7 +11,7 @@
 // the page itself plus CDN-hosted libraries — is in the Cache API, so the
 // apps keep working with no internet connection.
 
-const CACHE = 'backgroundremover-v1';
+const CACHE = 'backgroundremover-v2';
 
 // Origins we treat as immutable CDN assets (versioned URLs, safe to cache
 // aggressively). Covers jsDelivr, cdnjs, Google Fonts, and the img.ly
