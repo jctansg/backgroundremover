@@ -553,14 +553,21 @@
   .img-area {
     height: clamp(260px, 38vw, 420px);
     display: grid;
+    /* A definite track (instead of auto) makes max-height: 100% on the image
+       resolve against the card, so tall images scale down instead of
+       overflowing the fixed-height area and getting clipped by .compare-card. */
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
     place-items: center;
     padding: 12px;
+    overflow: hidden;
     background: var(--checker-b);
   }
   .img-area img {
     display: block;
     max-width: 100%;
     max-height: 100%;
+    min-width: 0;
+    min-height: 0;
     width: auto;
     height: auto;
     object-fit: contain;
@@ -617,11 +624,23 @@
     position: relative;
     aspect-ratio: 1 / 1;
     display: grid;
+    /* Same definite track as .img-area so tall thumbnails fit inside the square. */
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
     place-items: center;
     padding: 10px;
+    overflow: hidden;
     background: var(--card-solid);
   }
-  .pair .cell img { max-width: 100%; max-height: 100%; object-fit: contain; }
+  .pair .cell img {
+    display: block;
+    max-width: 100%;
+    max-height: 100%;
+    min-width: 0;
+    min-height: 0;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+  }
   .pair .cell .tag {
     position: absolute;
     top: 6px;
